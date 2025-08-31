@@ -1,0 +1,62 @@
+{% extends "base.html" %}{% block content %}
+<section class="card"><h2>Controls</h2>
+{% if status != "RUNNING" %}<button class="btn primary" id="startBtn">Start</button>
+{% else %}<button class="btn" id="restartBtn">Restart</button><button class="btn danger" id="stopBtn">Stop</button>{% endif %}
+</section>
+
+<section class="card"><h2>Services</h2>
+<table class="table"><thead><tr><th>Service</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+{% for s in services %}<tr><td class="mono">{{ s.name }}</td>
+<td><span class="badge {{ s.state|lower }}">{{ s.state }}</span></td>
+<td><button class="btn small" onclick="svcOp('{{ s.name }}','start')">Start</button>
+<button class="btn small" onclick="svcOp('{{ s.name }}','restart')">Restart</button>
+<button class="btn small danger" onclick="svcOp('{{ s.name }}','stop')">Stop</button></td></tr>{% endfor %}
+</tbody></table></section>
+
+<section class="card"><h2>File manager</h2>
+<div class="muted">Root: <span class="mono">{{ root }}</span></div>
+<div class="muted">Current: <span class="mono">{{ abspath }}</span></div>
+<div class="breadcrumb"><a href="{{ url_for('browse') }}">/</a>
+{% for c in crumbs %}<span> / </span><a href="{{ url_for('browse', p=c.p) }}">{{ c.name }}</a>{% endfor %}</div>
+<form class="row" action="{{ url_for('browse') }}" method="get">
+<input class="input" type="text" name="p" value="{{ cur }}" placeholder="relative path inside {{ root }}"><button class="btn" type="submit">Go</button>
+{% if parent != "" %}<a class="btn" href="{{ url_for('browse', p=parent) }}">Up</a>{% endif %}</form>
+
+<div class="grid-2">
+<div><h3>Upload</h3>
+<form id="uploadForm" class="row"><input type="hidden" name="p" value="{{ cur }}">
+<input class="input" type="file" id="fileInput" name="file" required><button class="btn" type="submit">Upload / Replace</button></form>
+<progress id="progressBar" value="0" max="100" style="width:100%;display:none;margin-top:6px"></progress><div id="progressText" class="muted"></div>
+</div>
+
+<div><h3>Load Big File (MinIO)</h3>
+<div class="muted">Endpoint: {{ minio_endpoint }} | Default bucket: <span class="mono">{{ minio_bucket }}</span></div>
+<div class="row" style="margin-top:8px"><button class="btn" id="btnList">List Objects</button>
+<input class="input" id="prefix" placeholder="prefix (optional)"><select class="input" id="bucketSel"></select></div>
+<div id="minioStatus" class="muted" style="margin-top:6px"></div>
+<table class="table" id="minioTable" style="display:none"><thead><tr><th>Key</th><th>Size</th><th></th></tr></thead><tbody id="minioBody"></tbody></table>
+</div></div>
+
+<table class="table" style="margin-top:16px"><thead><tr><th>Name</th><th>Size</th><th>Type</th><th>Actions</th></tr></thead><tbody>
+{% for e in entries %}<tr><td>{% if e.is_dir %}<span class="icon">📁</span> <a href="{{ url_for('browse', p=e.rel) }}">{{ e.name }}</a>
+{% else %}<span class="icon">📄</span> <a href="{{ url_for('download', p=e.rel) }}">{{ e.name }}</a>{% endif %}</td>
+<td>{{ e.size }}</td><td>{{ "dir" if e.is_dir else "file" }}</td>
+<td>{% if not e.is_dir %}
+<form class="inline minioUpForm" data-cur="{{ cur }}" data-name="{{ e.name }}"><button class="btn small" type="submit">Upload to MinIO</button></form>
+<form class="inline deleteForm" data-cur="{{ cur }}" data-name="{{ e.name }}"><button class="btn small danger" type="submit">Delete</button></form>
+{% endif %}</td></tr>{% endfor %}</tbody></table>
+</section>
+
+<script src="{{ url_for('static', filename='upload.js') }}"></script>
+<script src="{{ url_for('static', filename='minio.js') }}"></script>
+<script>
+document.getElementById('startBtn')?.addEventListener('click', () => act('start'));
+document.getElementById('restartBtn')?.addEventListener('click', () => act('restart'));
+document.getElementById('stopBtn')?.addEventListener('click', () => act('stop'));
+function act(op){ fetch("/action/"+op, {method:"POST"}).then(()=>location.reload()); }
+document.querySelectorAll('.deleteForm').forEach(f=>{ f.addEventListener('submit',(e)=>{e.preventDefault();
+ if(!confirm("Delete "+f.dataset.name+"?")) return; const fd=new FormData(); fd.append('p',f.dataset.cur); fd.append('name',f.dataset.name);
+ fetch("/delete",{method:"POST",body:fd}).then(()=>location.reload());});});
+function svcOp(name,op){ fetch(`/api/services/${name}/${op}`, {method:"POST"}).then(()=>location.reload()); }
+</script>
+{% endblock %}

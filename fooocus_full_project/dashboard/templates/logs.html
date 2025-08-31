@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block content %}
+<section class="card"><h2>Service logs</h2>
+<div class="row"><select class="input" id="svcSel">{% for s in services %}<option value="{{ s }}">{{ s }}</option>{% endfor %}</select>
+<button class="btn" id="btnLoad">Load</button></div>
+<div class="grid-2" style="margin-top:10px"><div><h3>STDOUT</h3><pre class="log" id="stdout"></pre></div>
+<div><h3>STDERR</h3><pre class="log" id="stderr"></pre></div></div>
+<script>
+document.getElementById("btnLoad").onclick = async ()=>{ const name=document.getElementById("svcSel").value;
+ const r=await fetch(`/api/logs/${encodeURIComponent(name)}`); const d=await r.json();
+ document.getElementById("stdout").innerHTML=d.stdout||""; document.getElementById("stderr").innerHTML=d.stderr||""; };
+</script></section>
+{% endblock %}

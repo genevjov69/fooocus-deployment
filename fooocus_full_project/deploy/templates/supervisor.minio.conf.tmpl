@@ -1,0 +1,8 @@
+[program:minio]
+directory=/srv/minio
+command=/usr/local/bin/minio server /srv/minio/data --address ":${MINIO_API_PORT}" --console-address ":${MINIO_CONSOLE_PORT}"
+autostart=true
+autorestart=true
+environment=MINIO_ROOT_USER=${MINIO_ACCESS_KEY},MINIO_ROOT_PASSWORD=${MINIO_SECRET_KEY}
+stdout_logfile=/var/log/minio.out.log
+stderr_logfile=/var/log/minio.err.log

@@ -1,0 +1,8 @@
+[program:dashboard]
+directory=${DASHBOARD_DIR}
+command=${ROOT}/.venv/bin/gunicorn -w 2 -b 127.0.0.1:${DASH_PORT} app:app
+autostart=true
+autorestart=true
+stdout_logfile=${ROOT}/logs/dashboard.out.log
+stderr_logfile=${ROOT}/logs/dashboard.err.log
+environment=DASH_ROOT="${ROOT}",MINIO_ENDPOINT="127.0.0.1:${MINIO_API_PORT}",MINIO_ACCESS_KEY="${MINIO_ACCESS_KEY}",MINIO_SECRET_KEY="${MINIO_SECRET_KEY}",MINIO_BUCKET="${MINIO_BUCKET_DEFAULT}",FOO_PROGRAM="fooocus",DASH_PROGRAMS="fooocus,dashboard,nginx,minio"

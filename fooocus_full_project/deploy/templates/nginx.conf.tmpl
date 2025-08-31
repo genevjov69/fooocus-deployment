@@ -1,0 +1,33 @@
+worker_processes auto;
+events { worker_connections 1024; }
+http {
+  sendfile on;
+  client_max_body_size 20G;
+
+  server {
+    listen ${NGINX_LISTEN};
+    server_name _;
+
+    # allow-list
+    allow ${ALLOW_IP};
+    deny all;
+
+    # Dashboard
+    location /dashboard/ {
+      proxy_pass http://127.0.0.1:${DASH_PORT}/;
+      proxy_set_header Host $host;
+      proxy_http_version 1.1;
+      proxy_set_header Upgrade $http_upgrade;
+      proxy_set_header Connection "upgrade";
+    }
+
+    # Fooocus UI
+    location / {
+      proxy_pass http://127.0.0.1:${FOO_PORT}/;
+      proxy_set_header Host $host;
+      proxy_http_version 1.1;
+      proxy_set_header Upgrade $http_upgrade;
+      proxy_set_header Connection "upgrade";
+    }
+  }
+}

@@ -1,0 +1,7 @@
+[program:fooocus]
+directory=${ROOT}/Fooocus
+command=${ROOT}/.venv/bin/python launch.py --listen --port ${FOO_PORT} --disable-url-open
+autostart=true
+autorestart=true
+stdout_logfile=${ROOT}/logs/fooocus.out.log
+stderr_logfile=${ROOT}/logs/fooocus.err.log
